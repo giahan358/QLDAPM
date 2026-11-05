@@ -1,0 +1,10 @@
+Options -Indexes
+# ngrok connects from loopback too: checking REMOTE_ADDR alone is insufficient.
+# Only direct loopback requests with a localhost Host, without proxy headers, may enter.
+<RequireAll>
+    Require ip 127.0.0.1 ::1
+    Require expr "%{HTTP_HOST} =~ m#(?i)^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$#"
+    Require expr "req('X-Forwarded-For') == ''"
+    Require expr "req('X-Forwarded-Host') == ''"
+    Require expr "req('Forwarded') == ''"
+</RequireAll>
