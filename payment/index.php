@@ -40,13 +40,37 @@ try {
     $gateway = paymentGateway($config);
 
     if ($route === 'vnpay-return') {
-        // Deliberately no PDO connection, session mutation, or order write in Return.
-        $data = $gateway->verifiedQuery($_SERVER['QUERY_STRING'] ?? '');
+        $rawQuery = $_SERVER['QUERY_STRING'] ?? '';
+        $data = $gateway->verifiedQuery($rawQuery);
         $valid = $data !== null && ($data['vnp_TmnCode'] ?? '') === $gateway->tmnCode;
         $success = $valid && ($data['vnp_ResponseCode'] ?? '') === '00' && ($data['vnp_TransactionStatus'] ?? '') === '00';
+        $confirmedFromReturn = false;
+
+        // Xác nhận đơn hàng ngay khi Return có chữ ký VNPay hợp lệ (phòng trường hợp IPN chưa gọi về được localhost/ngrok)
+        if ($valid) {
+            try {
+                require_once __DIR__ . '/private/StoreCheckout.php';
+                $dsn = $config['PAYMENT_DB_DSN'] ?? '';
+                if (strpos($dsn, 'mysql:') === 0) {
+                    $pdo = new PDO($dsn, $config['PAYMENT_DB_USER'] ?? '', $config['PAYMENT_DB_PASSWORD'] ?? '', [
+                        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                        PDO::ATTR_EMULATE_PREPARES => false
+                    ]);
+                    $pdo->exec("SET time_zone = '+07:00'");
+                    $ipnRes = (new \StoreCheckout($pdo, $gateway))->ipn($rawQuery);
+                    $confirmedFromReturn = in_array($ipnRes['RspCode'] ?? '', ['00', '02'], true);
+                }
+            } catch (Throwable $e) {
+                error_log('UniBook return confirm fallback: ' . $e->getMessage());
+            }
+        }
+
         $title = $success ? 'VNPAY báo thanh toán thành công' : ($valid ? 'Thanh toán chưa thành công' : 'Không xác minh được kết quả');
-        $message = $success ? 'UniBook sẽ xác nhận đơn hàng sau khi nhận thông báo từ VNPAY. Bạn không cần thanh toán lại.' :
-            ($valid ? Gateway::paymentMessage($data['vnp_ResponseCode'] ?? '')[1] : 'Thông tin trả về không hợp lệ. Vui lòng kiểm tra đơn hàng hoặc liên hệ hỗ trợ.');
+        $message = $success
+            ? ($confirmedFromReturn
+                ? 'Đơn hàng của bạn đã được xác nhận thanh toán và phát hành hóa đơn.'
+                : 'UniBook sẽ xác nhận đơn hàng sau khi nhận thông báo từ VNPAY. Bạn không cần thanh toán lại.')
+            : ($valid ? Gateway::paymentMessage($data['vnp_ResponseCode'] ?? '')[1] : 'Thông tin trả về không hợp lệ. Vui lòng kiểm tra đơn hàng hoặc liên hệ hỗ trợ.');
         if (!$success && $valid && ($data['vnp_ResponseCode'] ?? '') === '00') {
             $message = 'Giao dịch chưa có trạng thái thành công. Vui lòng chờ xác nhận từ hệ thống.';
         }

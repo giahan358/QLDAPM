@@ -70,8 +70,8 @@ include_once '../../model/phieunhap.php';
                         <input type="date" id="end" name="end" placeholder="Đến ngày">
                     </div>
                     <button id="filterBtn" onclick="applyFiltersPN()">Lọc</button>
-                    <button id="btnExportAllPN" type="button" class="btn-export-excel" onclick="exportDanhSachPhieuNhap()" title="Xuất danh sách phiếu nhập ra file Excel">
-                        <i class="fas fa-file-excel"></i> Xuất Excel
+                    <button id="btnExportAllPN" type="button" class="btn-export-excel" onclick="PhieuNhapExport.openPrintListPhieuNhap()" title="In danh sách phiếu nhập (Excel hoặc PDF)">
+                        <i class="fas fa-print"></i> In phiếu nhập
                     </button>
                 </div>
                 <table>
@@ -84,7 +84,7 @@ include_once '../../model/phieunhap.php';
                             <th>Tổng tiền</th>
                             <th>Trạng thái</th>
                             <th>Xem chi tiết</th>
-                            <th>Xuất Excel</th>
+                            <th>In phiếu nhập</th>
                             <th>Xóa</th>
                         </tr>
                     </thead>
@@ -105,7 +105,14 @@ include_once '../../model/phieunhap.php';
         document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
     }
     </script>
-    <script src="../view/layout/js/phieunhap.js?v=2.1"></script>
+    <script src="../view/layout/js/html2pdf.bundle.min.js"></script>
+    <script>
+    if (typeof html2pdf === 'undefined') {
+        document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>');
+    }
+    </script>
+    <script src="../view/layout/js/phieunhap_export.js?v=1.3"></script>
+    <script src="../view/layout/js/phieunhap.js?v=2.2"></script>
 </body>
 
 </html>

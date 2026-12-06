@@ -152,10 +152,23 @@
                             tbody.append(rowHtml);
                             const cell=tbody.find('tr:last td').eq(3);
                             const notes={REQUESTED:'Đang chờ duyệt hủy',REJECTED:'Yêu cầu hủy bị từ chối',APPROVED:'Đơn đã hủy'};
-                            const refunds={QUEUED:'Chờ hoàn tiền',SENDING:'Đang gửi yêu cầu hoàn tiền',PROCESSING:'VNPAY đang xử lý hoàn tiền',SUCCEEDED:'Đã hoàn tiền',REJECTED:'Hoàn tiền bị từ chối — liên hệ cửa hàng',UNKNOWN:'Hoàn tiền đang được đối soát',REVIEW:'Hoàn tiền cần kiểm tra'};
                             if(Number(order.trangthai)!==2 && notes[order.cancel_status]) cell.append($('<span class="ub-order-note">').text(notes[order.cancel_status]));
                             if(Number(order.trangthai)!==2 && order.decision_note)cell.append($('<span class="ub-order-note">').text(order.decision_note));
-                            if(refunds[order.refund_status])cell.append($('<span class="ub-order-note">').text(refunds[order.refund_status]));
+                            if(order.refund_status){
+                                if(order.refund_status==='SUCCEEDED'){
+                                    const doneTxt=`Đã hoàn tiền${order.refunded_at?' ('+order.refunded_at+')':''}${order.refund_note?' — '+order.refund_note:''}`;
+                                    cell.append($('<span class="ub-order-note" style="color:#15803d;font-weight:600;">').text(doneTxt));
+                                }else if(order.refund_status==='REJECTED'){
+                                    cell.append($('<span class="ub-order-note">').text('Hoàn tiền bị từ chối — liên hệ cửa hàng'+(order.shop_phone?' ('+order.shop_phone+')':'')));
+                                }else if(order.refund_staff_id){
+                                    const contactPhone=order.refund_staff_phone || order.shop_phone || '';
+                                    const staffInfo=`Chờ hoàn tiền — Liên hệ NV: ${order.refund_staff_name || ('NV#'+order.refund_staff_id)}${contactPhone?' · SĐT/Zalo: '+contactPhone:''} (kèm mã đơn #${order.idhoadon})`;
+                                    cell.append($('<span class="ub-order-note" style="color:#b45309;font-weight:600;">').text(staffInfo));
+                                }else{
+                                    const shopTxt=`Chờ hoàn tiền — Nếu sau 3 ngày chưa được hoàn tiền, vui lòng liên hệ SĐT cửa hàng: ${order.shop_phone || 'hotline cửa hàng'} (kèm mã đơn #${order.idhoadon})`;
+                                    cell.append($('<span class="ub-order-note" style="color:#b45309;font-weight:600;">').text(shopTxt));
+                                }
+                            }
                             const actions=$('<div class="ub-order-actions">');
                             if([0,1].includes(Number(order.trangthai)) && order.cancel_status==='NONE'){
                                 actions.append($('<button type="button" data-after-sales="cancel">').attr('data-order-id',Number(order.idhoadon)).attr('data-shipping',Number(order.trangthai)===1?'1':'0').text(Number(order.trangthai)===1?'Yêu cầu hủy':'Hủy đơn'));

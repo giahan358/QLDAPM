@@ -26,22 +26,14 @@
         $conn = connectdb(); // Kết nối cơ sở dữ liệu
         if ($conn) {
             try {
-                // Truy vấn lấy tất cả banner
-                $stmt = $conn->prepare("
-                    SELECT * FROM banner
-                ");
+                // Lấy tất cả banner (cả khóa lẫn hiển thị) để admin quản lý
+                $stmt = $conn->prepare("SELECT * FROM banner ORDER BY trangthai DESC, idbanner ASC");
                 $stmt->execute();
-
-                // Trả về kết quả dưới dạng mảng
                 return $stmt->fetchAll(PDO::FETCH_ASSOC);
-
             } catch (PDOException $e) {
-                // Ghi log lỗi nếu xảy ra lỗi
                 error_log("Lỗi khi lấy danh sách banner: " . $e->getMessage());
             }
         }
-
-        // Trả về mảng rỗng nếu kết nối thất bại
         return [];
     }
 

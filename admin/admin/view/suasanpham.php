@@ -16,6 +16,11 @@ if($idsach){
     if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $idsach = $_POST['idsanpham'];
         $trangthai = $_POST['trangThai'];
+        $parentCheck = checkParentEntitiesStatus($idsach);
+        if ($trangthai == 1 && !$parentCheck['can_activate']) {
+            echo "<script>alert('{$parentCheck['reason']}! Không thể kích hoạt sách.'); window.location.href = '../controller/index.php?pg=suasach&idsach={$idsach}';</script>";
+            exit;
+        }
         if (updateSanPhamById($idsach, $trangthai)) {
             echo "<script>alert('Cập nhật sản phẩm thành công!'); window.location.href = '../controller/index.php?pg=sanpham&tabId=tab1';</script>";
         } else {
@@ -73,12 +78,15 @@ if($idsach){
                 <textarea id="description" name="description" required><?=$product['mota']?></textarea>
 
                 <label for="trangThai"><b>Trạng thái</b></label>
+                <?php $parentInfo = checkParentEntitiesStatus($product['idsach']); ?>
                 <select name="trangThai" <?=$product['sltonkho'] == 0 ? 'disabled' : ''?>>
                     <?php if($product['sltonkho'] == 0): ?>
                         <option value="0" selected>Hết hàng</option>
+                    <?php elseif(!$parentInfo['can_activate']): ?>
+                        <option value="0" selected>Tạm ngưng (<?=$parentInfo['reason']?>)</option>
                     <?php else: ?>
                         <option value="1" <?=$product['trangthai'] == 1 ? 'selected' : ''?>>Còn hàng</option>
-                    <option value="0" <?=$product['trangthai'] == 0 ? 'selected' : ''?>>Tạm ngưng</option>
+                        <option value="0" <?=$product['trangthai'] == 0 ? 'selected' : ''?>>Tạm ngưng</option>
                     <?php endif; ?>
                 </select>
         

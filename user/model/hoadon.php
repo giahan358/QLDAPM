@@ -115,8 +115,11 @@ function getOrdersByCustomerId($idKhachHang) {
                     (h.trangthai=2 AND h.received_at IS NOT NULL AND NOW()>=h.received_at AND NOW()<DATE_ADD(h.received_at,INTERVAL 10 DAY)
                       AND EXISTS (SELECT 1 FROM chitiethoadon d WHERE d.idhoadon=h.idhoadon AND NOT EXISTS (SELECT 1 FROM product_reviews pr WHERE pr.order_id=h.idhoadon AND pr.book_id=d.idsach))) AS can_review,
                     (EXISTS (SELECT 1 FROM chitiethoadon d WHERE d.idhoadon=h.idhoadon) AND NOT EXISTS (SELECT 1 FROM chitiethoadon d WHERE d.idhoadon=h.idhoadon AND NOT EXISTS (SELECT 1 FROM product_reviews pr WHERE pr.order_id=h.idhoadon AND pr.book_id=d.idsach))) AS reviews_complete,
-                    r.status AS refund_status,c.decision_note
+                    r.status AS refund_status,r.staff_id AS refund_staff_id,nv.ten AS refund_staff_name,nv.sodienthoai AS refund_staff_phone,r.refund_note,r.refunded_at,
+                    (SELECT sodienthoai FROM thongtincuahang ORDER BY idthongtin LIMIT 1) AS shop_phone,
+                    c.decision_note
                     FROM hoadon h LEFT JOIN order_refunds r ON r.order_id=h.idhoadon
+                    LEFT JOIN nhanvien nv ON nv.idnhanvien=r.staff_id
                     LEFT JOIN order_cancel_requests c ON c.order_id=h.idhoadon
                     WHERE h.idkhachhang = :idkhachhang ORDER BY h.idhoadon DESC";
             $sttm = $conn->prepare($sql);

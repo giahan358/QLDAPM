@@ -87,13 +87,14 @@
                             <th>ID</th>
                             <th>Hình ảnh</th>
                             <th>Mô tả</th>
+                            <th>Trạng thái</th>
                             <th>Sửa</th>
-                            <th>Xóa</th>
+                            <th>Khóa / Mở</th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach($BannerData as $banner): ?>
-                            <tr>
+                            <tr style="<?php echo $banner['trangthai'] == 0 ? 'opacity:0.5;' : ''; ?>">
                                 <td><?php echo htmlspecialchars($banner['idbanner']); ?></td>
                                 <td>
                                     <img src="../../<?php echo htmlspecialchars($banner['hinhanh']); ?>" 
@@ -101,15 +102,32 @@
                                 </td>
                                 <td><?php echo htmlspecialchars($banner['mota']); ?></td>
                                 <td>
+                                    <?php if($banner['trangthai'] == 1): ?>
+                                        <span style="color:green; font-weight:bold;">Hiển thị</span>
+                                    <?php else: ?>
+                                        <span style="color:red; font-weight:bold;">Đã khóa</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
                                     <a href="../controller/index.php?pg=suabanner&idbanner=<?php echo htmlspecialchars($banner['idbanner']); ?>">
                                         <img src="../view/layout/logo-icon/update-icon.png" alt="Sửa" style="width:20px; height:20px;">
                                     </a>
                                 </td>
                                 <td>
-                                    <a href="../controller/index.php?pg=xoabanner&idbanner=<?php echo htmlspecialchars($banner['idbanner']); ?>" 
-                                    onclick="return confirm('Bạn có chắc chắn muốn xóa không?')">
-                                        <img src="../view/layout/logo-icon/delete-icon.png" alt="Xóa" style="width:20px; height:20px;">
-                                    </a>
+                                    <?php if($banner['trangthai'] == 1): ?>
+                                        <a href="../controller/index.php?pg=khoabanner&idbanner=<?php echo htmlspecialchars($banner['idbanner']); ?>"
+                                           onclick="return confirm('Bạn có chắc muốn ẩn banner này?')"
+                                           title="Khóa banner">
+                                            <img src="../view/layout/logo-icon/delete-icon.png" alt="Khóa" style="width:20px; height:20px;">
+                                        </a>
+                                    <?php else: ?>
+                                        <a href="../controller/index.php?pg=mokhoabanner&idbanner=<?php echo htmlspecialchars($banner['idbanner']); ?>"
+                                           onclick="return confirm('Bạn có chắc muốn hiển thị lại banner này?')"
+                                           title="Mở khóa banner"
+                                           style="filter: grayscale(100%);">
+                                            <img src="../view/layout/logo-icon/update-icon.png" alt="Mở khóa" style="width:20px; height:20px;">
+                                        </a>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

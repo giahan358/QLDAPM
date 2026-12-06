@@ -28,7 +28,8 @@ final class AfterSales {
             $existing=$this->q('SELECT status FROM order_cancel_requests WHERE order_id=?',[$id])->fetchColumn();
             if($existing){$this->db->commit();return ['cancel_status'=>$existing,'order_id'=>$id];}
             if(!in_array((int)$order['trangthai'],[0,1],true))throw new DomainException('Đơn đã nhận hoặc đã hủy không thể yêu cầu hủy.');
-            $status=(int)$order['trangthai']===0?'APPROVED':'PENDING';
+            $isPaidVnpay = strtoupper((string)$order['phuongthuctt']) === 'VNPAY' && $order['trangthai_thanhtoan'] === 'PAID';
+            $status = ((int)$order['trangthai'] === 0 && !$isPaidVnpay) ? 'APPROVED' : 'PENDING';
             $this->q('INSERT INTO order_cancel_requests(order_id,customer_id,status,reason,created_at,decided_at) VALUES(?,?,?,?,NOW(),CASE WHEN ?=\'APPROVED\' THEN NOW() ELSE NULL END)',[$id,$customer,$status,$reason,$status]);
             if($status==='APPROVED')$this->cancelLocked($order);
             else $this->q("UPDATE hoadon SET cancel_status='REQUESTED' WHERE idhoadon=?",[$id]);
@@ -49,13 +50,13 @@ final class AfterSales {
             if(!in_array((int)$order['trangthai'],[0,1],true))throw new DomainException('Đơn không còn đủ điều kiện hủy.');
             $status=$approve?'APPROVED':'REJECTED';
             if(!$request)$this->q('INSERT INTO order_cancel_requests(order_id,customer_id,status,reason,created_at) VALUES(?,?,?,?,NOW())',[$id,$order['idkhachhang'],'PENDING','Quản trị hủy đơn']);
-            if($approve)$this->cancelLocked($order);
+            if($approve)$this->cancelLocked($order, $staff);
             else $this->q("UPDATE hoadon SET cancel_status='REJECTED' WHERE idhoadon=?",[$id]);
             $this->q('UPDATE order_cancel_requests SET status=?,decision_note=?,staff_id=?,decided_at=NOW() WHERE order_id=?',[$status,$note,$staff,$id]);
             $this->db->commit();return ['cancel_status'=>$status,'order_id'=>$id];
         }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }
-    private function cancelLocked(array $order): void {
+    private function cancelLocked(array $order, ?int $staffId = null): void {
         $id=(int)$order['idhoadon'];
         if((int)$order['stock_deducted']===1){
             $items=$this->q('SELECT idsach,SUM(soluong) AS qty FROM chitiethoadon WHERE idhoadon=? GROUP BY idsach ORDER BY idsach',[$id])->fetchAll(PDO::FETCH_ASSOC);
@@ -68,9 +69,44 @@ final class AfterSales {
         if(strtoupper($order['phuongthuctt'])==='VNPAY' && $order['trangthai_thanhtoan']==='PAID') {
             $p=$this->q("SELECT p.* FROM checkout_payment_attempts p JOIN checkout_sessions c ON c.id=p.checkout_id WHERE c.invoice_id=? AND p.status='PAID' AND p.transaction_status='00' FOR UPDATE",[$id])->fetch(PDO::FETCH_ASSOC);
             if(!$p || (int)$p['amount']!==(int)$order['tongtien'])throw new DomainException('Thiếu giao dịch VNPAY đã xác nhận để hoàn tiền. Vui lòng đối soát trước khi hủy.');
-            $this->q('INSERT INTO order_refunds(order_id,payment_id,amount,request_id,created_at,updated_at) VALUES(?,?,?,?,NOW(),NOW())',[$id,$p['id'],$p['amount'],bin2hex(random_bytes(16))]);
+            $this->q('INSERT INTO order_refunds(order_id,payment_id,amount,request_id,staff_id,created_at,updated_at) VALUES(?,?,?,?,?,NOW(),NOW())',[$id,$p['id'],$p['amount'],bin2hex(random_bytes(16)),$staffId]);
         }
         $this->q("UPDATE hoadon SET trangthai=3,cancel_status='APPROVED',stock_deducted=0 WHERE idhoadon=?",[$id]);
+    }
+    /** Nhân viên xác nhận đã hoàn tiền thủ công cho khách và lưu vết trách nhiệm. */
+    public function confirmManualRefund(int $orderId, int $staffId, string $note = ''): array {
+        $note = trim($note);
+        if (mb_strlen($note) > 500) throw new DomainException('Ghi chú tối đa 500 ký tự.');
+        $this->db->beginTransaction();
+        try {
+            if (!$this->q('SELECT idnhanvien FROM nhanvien WHERE idnhanvien=? AND trangthai=1', [$staffId])->fetchColumn()) {
+                throw new DomainException('Nhân viên xác nhận không hợp lệ hoặc đã bị khóa.');
+            }
+            $order = $this->order($orderId);
+            if ((int)$order['trangthai'] !== 3 || $order['cancel_status'] !== 'APPROVED') {
+                throw new DomainException('Đơn hàng chưa được duyệt hủy.');
+            }
+            $refund = $this->q('SELECT * FROM order_refunds WHERE order_id=? FOR UPDATE', [$orderId])->fetch(PDO::FETCH_ASSOC);
+            if (!$refund) throw new DomainException('Không tìm thấy yêu cầu hoàn tiền cho đơn hàng này.');
+            if ($refund['status'] === 'SUCCEEDED') {
+                $this->db->commit();
+                return ['id' => (int)$refund['id'], 'status' => 'SUCCEEDED', 'already_done' => true];
+            }
+            if ($refund['status'] === 'REJECTED') {
+                throw new DomainException('Yêu cầu hoàn tiền này đã bị từ chối.');
+            }
+            $finalNote = $note !== '' ? $note : 'Đã hoàn tiền thủ công cho khách hàng';
+            $this->q(
+                "UPDATE order_refunds SET status='SUCCEEDED', staff_id=?, refund_note=?, refunded_at=NOW(), updated_at=NOW() WHERE id=?",
+                [$staffId, $finalNote, $refund['id']]
+            );
+            $this->q("UPDATE hoadon SET trangthai_thanhtoan='REFUNDED' WHERE idhoadon=? AND trangthai=3", [$orderId]);
+            $this->db->commit();
+            return ['id' => (int)$refund['id'], 'status' => 'SUCCEEDED', 'staff_id' => $staffId, 'already_done' => false];
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
+        }
     }
     /** Reserve the send before HTTP. A crash/timeout must NEVER trigger an automatic second refund. */
     public function dispatchRefund(int $orderId,string $actor,?callable $transport=null): ?array {

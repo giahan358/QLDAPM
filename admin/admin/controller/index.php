@@ -29,6 +29,12 @@
         case 'xoabanner':
             include '../view/xoabanner.php';
             break;
+        case 'khoabanner':
+            include '../view/khoabanner.php';
+            break;
+        case 'mokhoabanner':
+            include '../view/mokhoabanner.php';
+            break;
         case 'sanpham':
             include '../view/sanpham.php';
             break;

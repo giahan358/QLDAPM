@@ -98,8 +98,8 @@ button.close-button:hover {
                 <div class="header-actions">
                     <h2 style="margin: 0;">Chi tiết Phiếu nhập #<?= $idphieunhap ?></h2>
                     <div class="header-buttons">
-                        <button type="button" id="btnExportCTPN" class="btn-export-excel" onclick="exportChiTietPhieuNhapCurrent()">
-                            <i class="fas fa-file-excel"></i> Xuất Excel
+                        <button type="button" id="btnExportCTPN" class="btn-export-excel" onclick="PhieuNhapExport.openPrintSinglePhieuNhapWithData(receiptInfo, itemreceipts)">
+                            <i class="fas fa-print"></i> In phiếu nhập
                         </button>
                         <button type="button" class="close-button" onclick="location.href='../controller/index.php?pg=phieunhap'" title="Đóng">✕</button>
                     </div>
@@ -147,6 +147,13 @@ button.close-button:hover {
         document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
     }
     </script>
+    <script src="../view/layout/js/html2pdf.bundle.min.js"></script>
+    <script>
+    if (typeof html2pdf === 'undefined') {
+        document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"><\/script>');
+    }
+    </script>
+    <script src="../view/layout/js/phieunhap_export.js?v=1.3"></script>
 </body>
 <script>
     const receiptInfo = <?= json_encode($receipt, JSON_UNESCAPED_UNICODE) ?>;
@@ -183,124 +190,6 @@ button.close-button:hover {
                 </td>
             </tr>
         `;
-    }
-
-    function formatDateVN(dateStr) {
-        if (!dateStr) return '';
-        const parts = dateStr.split('-');
-        return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : dateStr;
-    }
-
-    function exportChiTietPhieuNhapCurrent() {
-        if (typeof XLSX === 'undefined') {
-            alert('Thư viện xuất Excel chưa sẵn sàng. Vui lòng tải lại trang!');
-            return;
-        }
-
-        if (!receiptInfo) {
-            alert('Không tìm thấy thông tin phiếu nhập để xuất Excel!');
-            return;
-        }
-
-        const nccName = receiptInfo.tenncc ? `${receiptInfo.tenncc} (ID: ${receiptInfo.idnhacungcap})` : `NCC #${receiptInfo.idnhacungcap}`;
-        const nvName = receiptInfo.tennhanvien ? `${receiptInfo.tennhanvien} (ID: ${receiptInfo.idnhanvien})` : `NV #${receiptInfo.idnhanvien}`;
-        const isAct = Number(receiptInfo.trangthai) === 1;
-
-        const now = new Date();
-        const exportDateStr = ('0' + now.getDate()).slice(-2) + '/' +
-            ('0' + (now.getMonth() + 1)).slice(-2) + '/' +
-            now.getFullYear() + ' ' +
-            ('0' + now.getHours()).slice(-2) + ':' +
-            ('0' + now.getMinutes()).slice(-2) + ':' +
-            ('0' + now.getSeconds()).slice(-2);
-
-        const wsData = [
-            ['PHIẾU NHẬP HÀNG CHI TIẾT'],
-            [`Mã Phiếu Nhập: PN${String(receiptInfo.idphieunhap).padStart(4, '0')} | Ngày nhập: ${formatDateVN(receiptInfo.ngaynhap)}`],
-            [`Nhà cung cấp: ${nccName}`],
-            [`Nhân viên lập: ${nvName}`],
-            [`Trạng thái phiếu: ${isAct ? 'Hoạt động' : 'Đã hủy'}`],
-            [`Thời gian xuất file: ${exportDateStr}`],
-            [], // Hàng trống
-            ['STT', 'Mã Sách', 'Tên Sách', 'Số Lượng', 'Đơn Giá Nhập (VNĐ)', 'Lợi Nhuận (%)', 'Thành Tiền (VNĐ)']
-        ];
-
-        let totalQty = 0;
-        let totalMoney = 0;
-
-        (itemreceipts || []).forEach((item, index) => {
-            const qty = Number(item.soluong) || 0;
-            const price = Number(item.gia) || 0;
-            const profit = Number(item.loinhuan) || 0;
-            const itemTotal = qty * price;
-
-            totalQty += qty;
-            totalMoney += itemTotal;
-
-            wsData.push([
-                index + 1,
-                'S' + String(item.idsach).padStart(4, '0'),
-                item.tensach || `Sách #${item.idsach}`,
-                qty,
-                price,
-                profit + '%',
-                itemTotal
-            ]);
-        });
-
-        const summaryRowIndex = wsData.length;
-        wsData.push([
-            'TỔNG CỘNG',
-            '',
-            '',
-            totalQty,
-            '',
-            '',
-            totalMoney
-        ]);
-
-        const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-        ws['!cols'] = [
-            { wch: 8 },  // STT
-            { wch: 14 }, // Mã Sách
-            { wch: 34 }, // Tên Sách
-            { wch: 14 }, // Số Lượng
-            { wch: 22 }, // Giá Nhập
-            { wch: 16 }, // Lợi Nhuận
-            { wch: 24 }  // Thành Tiền
-        ];
-
-        ws['!merges'] = [
-            { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, // Tiêu đề
-            { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, // Mã & Ngày
-            { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }, // NCC
-            { s: { r: 3, c: 0 }, e: { r: 3, c: 6 } }, // NV
-            { s: { r: 4, c: 0 }, e: { r: 4, c: 6 } }, // Trạng thái
-            { s: { r: 5, c: 0 }, e: { r: 5, c: 6 } }, // Ngày xuất
-            { s: { r: summaryRowIndex, c: 0 }, e: { r: summaryRowIndex, c: 2 } } // TỔNG CỘNG
-        ];
-
-        for (let r = 7; r <= summaryRowIndex; r++) {
-            const qtyRef = XLSX.utils.encode_cell({ r: r, c: 3 });
-            if (ws[qtyRef] && typeof ws[qtyRef].v === 'number') {
-                ws[qtyRef].z = '#,##0';
-            }
-            const priceRef = XLSX.utils.encode_cell({ r: r, c: 4 });
-            if (ws[priceRef] && typeof ws[priceRef].v === 'number') {
-                ws[priceRef].z = '#,##0';
-            }
-            const totalRef = XLSX.utils.encode_cell({ r: r, c: 6 });
-            if (ws[totalRef] && typeof ws[totalRef].v === 'number') {
-                ws[totalRef].z = '#,##0';
-            }
-        }
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, `PhieuNhap_${receiptInfo.idphieunhap}`);
-
-        const fileName = `Phieu_Nhap_Hang_PN${String(receiptInfo.idphieunhap).padStart(4, '0')}.xlsx`;
-        XLSX.writeFile(wb, fileName);
     }
 </script>
 </html>

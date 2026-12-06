@@ -28,15 +28,24 @@
                     exit;
                 }
 
-                $uploadDir = '../../img/ANH_BANNER_MOI/';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0777, true);
+                // Thư mục upload bên admin
+                $uploadDirAdmin = '../../img/ANH_BANNER_MOI/';
+                if (!is_dir($uploadDirAdmin)) mkdir($uploadDirAdmin, 0777, true);
+
+                // Thư mục upload bên user (để banner hiển thị được)
+                $uploadDirUser = '../../../../user/img/ANH_BANNER_MOI/';
+                if (!is_dir($uploadDirUser)) mkdir($uploadDirUser, 0777, true);
 
                 $imagePath = 'img/ANH_BANNER_MOI/' . $fileName;
 
-                if (!move_uploaded_file($_FILES['bannerImage']['tmp_name'], $uploadDir . $fileName)) {
+                // Lưu file tạm rồi copy sang cả 2 nơi
+                $tmpFile = $_FILES['bannerImage']['tmp_name'];
+                if (!move_uploaded_file($tmpFile, $uploadDirAdmin . $fileName)) {
                     echo "<script>alert('Có lỗi xảy ra khi tải ảnh lên.');</script>";
                     exit;
                 }
+                // Copy sang thư mục user
+                copy($uploadDirAdmin . $fileName, $uploadDirUser . $fileName);
             } else {
                 $imagePath = $banner['hinhanh'];
             }

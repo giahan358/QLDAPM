@@ -4,14 +4,14 @@ function getDataBanner($page, $limit){
     if($conn){
         //tính trang bắt đầu phân trang
         $offset = ($page -1)*$limit;
-        //đếm 
+        //đếm tất cả banner (admin thấy cả banner bị khóa)
         $sqlCount = "select count(*) as total from banner";
         $sttm = $conn->prepare($sqlCount);
         $sttm->execute();
         $totalRecords = $sttm->fetch(PDO::FETCH_ASSOC)['total'];
         $totalPages = ceil($totalRecords/$limit);
         //load data
-        $sql = "select * from banner LIMIT :limit OFFSET :offset";
+        $sql = "select * from banner ORDER BY trangthai DESC, idbanner ASC LIMIT :limit OFFSET :offset";
         $sttm = $conn->prepare($sql);
         //lấy dữ liệu cho trang hiện tại
         $sttm->bindValue(':limit', $limit, PDO::PARAM_INT);
@@ -67,14 +67,34 @@ function updateBanner($id, $hinhanh, $mota) {
     return false; // Trả về false nếu có lỗi hoặc kết nối không thành công
 }
 
-function deleteBannerById($id) {
-    $conn = connectDB(); 
+function lockBannerById($id) {
+    $conn = connectDB();
+    if ($conn) {
+        try {
+            $sql = "UPDATE banner SET trangthai = 0 WHERE idbanner = :id";
+            $stmt = $conn->prepare($sql);
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Lỗi khi khóa banner: " . $e->getMessage());
+        }
+    }
+    return false;
+}
 
-    $sql = "DELETE FROM banner WHERE idbanner = :id";
-    $stmt = $conn->prepare($sql);
-
-    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
-    return $stmt->execute(); 
+function unlockBannerById($id) {
+    $conn = connectDB();
+    if ($conn) {
+        try {
+            $sql = "UPDATE banner SET trangthai = 1 WHERE idbanner = :id";
+            $stmt = $conn->prepare($sql);
+            $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+            return $stmt->execute();
+        } catch (PDOException $e) {
+            error_log("Lỗi khi mở khóa banner: " . $e->getMessage());
+        }
+    }
+    return false;
 }
 
 

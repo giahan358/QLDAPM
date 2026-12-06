@@ -23,6 +23,16 @@ try{
         $q=$db->query('SELECT c.order_id,c.status,c.reason,c.decision_note,c.created_at,h.trangthai,h.trangthai_thanhtoan,r.status AS refund_status,r.amount AS refund_amount,r.response_code,r.transaction_status FROM order_cancel_requests c JOIN hoadon h ON h.idhoadon=c.order_id LEFT JOIN order_refunds r ON r.order_id=c.order_id ORDER BY (c.status=\'PENDING\') DESC,c.created_at DESC LIMIT 100');
         echo json_encode(['status'=>'success','data'=>$q->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_UNICODE);exit;
     }
+    if($action==='refund-export' && $_SERVER['REQUEST_METHOD']==='GET'){
+        $q=$db->query("SELECT r.id AS refund_id,r.order_id,r.amount,r.status AS refund_status,r.staff_id,r.refund_note,r.created_at AS refund_created_at,h.ngayxuat,k.ten AS customer_name,k.sodienthoai AS customer_phone,nv.ten AS staff_name,nv.sodienthoai AS staff_phone
+            FROM order_refunds r
+            JOIN hoadon h ON h.idhoadon=r.order_id
+            LEFT JOIN khachhang k ON k.idkhachhang=h.idkhachhang
+            LEFT JOIN nhanvien nv ON nv.idnhanvien=r.staff_id
+            WHERE r.status='QUEUED'
+            ORDER BY r.staff_id IS NULL, r.staff_id ASC, r.created_at ASC");
+        echo json_encode(['status'=>'success','data'=>$q->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_UNICODE);exit;
+    }
     if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);throw new DomainException('Chỉ chấp nhận POST.');}
     $token=$_POST['csrf_token'] ?? '';
     if(!is_string($token) || empty($_SESSION['order_admin_csrf']) || !hash_equals($_SESSION['order_admin_csrf'],$token)){http_response_code(403);throw new DomainException('Phiên hết hạn. Vui lòng tải lại trang.');}
@@ -31,15 +41,14 @@ try{
     if(in_array($action,['approve','reject'],true)){
         $note=$_POST['note'] ?? '';if(!is_string($note) || trim($note)==='')throw new DomainException('Vui lòng nhập lý do duyệt hoặc từ chối hủy.');
         $result=(new AfterSales($db))->decide($id,$staff,$action==='approve',$note);
-        if($result['cancel_status']==='APPROVED'){
-            try{(new AfterSales($db,paymentGateway(paymentConfig())))->dispatchRefund($id,'Admin'.$staff);}
-            catch(Throwable $e){error_log('UniBook refund queued order='.$id.' '.get_class($e));}
-        }
-        echo json_encode(['status'=>'success','message'=>$result['cancel_status']==='APPROVED'?'Đã duyệt hủy đơn. Xem trạng thái hoàn tiền ở bảng.':'Yêu cầu hủy đã được xử lý.'],JSON_UNESCAPED_UNICODE);exit;
+        echo json_encode(['status'=>'success','message'=>$result['cancel_status']==='APPROVED'?'Đã duyệt hủy đơn. Nếu đơn đã thanh toán VNPAY, đơn sẽ chuyển sang chờ hoàn tiền thủ công.':'Yêu cầu hủy đã được xử lý.'],JSON_UNESCAPED_UNICODE);exit;
     }
-    if($action==='check-refund'){
-        (new AfterSales($db,paymentGateway(paymentConfig())))->checkRefund($id);
-        echo json_encode(['status'=>'success','message'=>'Đã kiểm tra. Nếu chưa có kết quả cuối cùng, vui lòng kiểm tra lại sau 5 phút.'],JSON_UNESCAPED_UNICODE);exit;
+    if($action==='confirm-refund'){
+        $note=$_POST['note'] ?? '';
+        if(!is_string($note))throw new DomainException('Ghi chú không hợp lệ.');
+        $res=(new AfterSales($db))->confirmManualRefund($id,$staff,$note);
+        $msg=!empty($res['already_done'])?'Đơn hàng này đã được xác nhận hoàn tiền trước đó.':'Đã xác nhận hoàn tiền thành công và lưu thông tin nhân viên chịu trách nhiệm.';
+        echo json_encode(['status'=>'success','message'=>$msg],JSON_UNESCAPED_UNICODE);exit;
     }
     throw new DomainException('Thao tác không hợp lệ.');
 }catch(DomainException $e){echo json_encode(['status'=>'error','message'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}
