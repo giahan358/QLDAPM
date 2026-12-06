@@ -412,11 +412,14 @@ header .block-top-menu .box-block-top-menu .block-card:hover .block-cart-buy {
   /* Màu đỏ cho thông báo lỗi */
 }
 .login-register {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 700px;
-  margin-bottom: 50px;
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #f5f7fb;
+    padding: 30px;
+    box-sizing: border-box;
 }
 .login-container {
   background: #d8e4f4;
@@ -3323,4 +3326,32 @@ footer .block-footer .box-item-footer .social-footer li:first-of-type {
 }
 .purchase-history a:hover {
   text-decoration: underline;
+}
+.login-container,
+.register-container {
+    width: 500px;
+    max-width: 100%;
+    min-height: auto;
+    height: auto;
+    margin: 20px auto;
+    padding: 30px;
+    background: #d8e4f4;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    box-sizing: border-box;
+}
+.auth-page {
+    flex-direction: column;
+}
+
+.auth-page .auth-logo {
+    margin-bottom: 20px;
+}
+
+.auth-page .auth-logo img {
+    display: block;
+    width: 250px;
+    height: auto;
+    margin: 0 auto;
 }

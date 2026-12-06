@@ -1,3 +1,8 @@
+<?php
+$books = $books ?? [];
+$total_results = $total_results ?? 0;
+$keyword = $keyword ?? '';
+?>
 <aside class="block-main-content">
     <div class="result-search">
         <h1> Tìm kiếm được <span><?php echo $total_results; ?></span> kết quả <?php if ($keyword !== '') { echo 'cho từ khóa <span>"' . htmlspecialchars($keyword) . '"</span>'; } ?></h1>
