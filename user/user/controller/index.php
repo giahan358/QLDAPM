@@ -14,12 +14,15 @@ include_once "../../model/taikhoanUser.php";
 include_once "../../model/SearchModel.php"; 
 include_once "BookController.php";
 
-include '../view/header.php';
-
 $banners = getAllBanners();
 $thongtin = getThongTin();
 $page = isset($_GET['pg']) ? htmlspecialchars($_GET['pg']) : null;
 $conn = connectdb();
+
+// Trang đăng nhập và đăng ký không sử dụng header chung
+if ($page != 'dangnhap' && $page != 'dangki') {
+    include '../view/header.php';
+}
 
 switch ($page) {
     case 'sanpham':
@@ -54,28 +57,32 @@ switch ($page) {
         $controller->detail();
         break;
 
-    case 'dangnhap':
-        if (isset($_POST['login']) && $_POST['login']) {
-            $username = htmlspecialchars($_POST['username']);
-            $password = htmlspecialchars($_POST['password']);
-            $user_info = checktaikhoanKH($username, $password);
-            if ($user_info && isset($user_info['idkhachhang'])) {
-                $_SESSION['username'] = $username;
-                $_SESSION['idkhachhang'] = $user_info['idkhachhang'];
-                echo '<script>alert("Đăng nhập thành công!"); window.location.href = "index.php";</script>';
-                exit();
-            } else {
-                $error_message = $user_info;
-            }
-        }
-        include '../view/menu.php';
-        include_once "../view/login.php";
-        break;
+case 'dangnhap':
+    if (isset($_POST['login']) && $_POST['login']) {
+        $username = htmlspecialchars($_POST['username']);
+        $password = htmlspecialchars($_POST['password']);
 
-    case 'dangki':
-        include '../view/menu.php';
-        include '../view/register.php';
-        break;
+        $user_info = checktaikhoanKH($username, $password);
+
+        if ($user_info && isset($user_info['idkhachhang'])) {
+            $_SESSION['username'] = $username;
+            $_SESSION['idkhachhang'] = $user_info['idkhachhang'];
+
+            echo '<script>alert("Đăng nhập thành công!"); window.location.href = "index.php";</script>';
+            exit();
+        } else {
+            $error_message = $user_info;
+        }
+    }
+
+    // Chỉ hiển thị form đăng nhập
+    include_once "../view/login.php";
+    break;
+
+case 'dangki':
+    // Chỉ hiển thị form đăng ký
+    include '../view/register.php';
+    break;
 
     case 'donhang':
         if (isset($_SESSION['idkhachhang'])) {
@@ -159,7 +166,10 @@ switch ($page) {
         break;
 }
 
-include '../view/thong-bao.php';
-include '../view/footer.php';
+// Chỉ hiển thị thông báo và footer ở các trang thông thường
+if ($page != 'dangnhap' && $page != 'dangki') {
+    include '../view/thong-bao.php';
+    include '../view/footer.php';
+}
+
 ob_end_flush();
-?>
