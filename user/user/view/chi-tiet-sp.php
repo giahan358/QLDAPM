@@ -228,6 +228,11 @@ if (!defined('BASE_URL')) {
         $('.btn-add-to-cart').click(function(e) {
             e.preventDefault(); // Ngăn form submit mặc định
 
+            if (!idKhachHang) {
+                alert('Vui lòng đăng nhập để mua sản phẩm.');
+                return;
+            }
+
             var idSach = $('input[name="idSach"]').val();
             var soLuong = quantityInput.val(); // Lấy số lượng từ input
 

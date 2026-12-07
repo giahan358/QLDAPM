@@ -60,7 +60,6 @@ $(document).ready(function() {
             hotenNgNhan: $('#full-name1').val(),
             sdtNgNhan: $('#phone1').val(),
             thanhpho: $('#city1').val(),
-            huyen: $('#district1').val(),
             xa: $('#ward1').val(),
             diachi_chitiet: $('#text1').val(),
             emailNgNhan: ''
@@ -71,7 +70,7 @@ $(document).ready(function() {
     // Khi nhấn "Thêm địa chỉ mới"
     $('#address-new').click(function() {
         $('#add-address').show();
-        loadCities('', '', ''); // Tải dropdown trống cho form thêm mới
+        loadCities('', ''); // Tải dropdown trống cho form thêm mới
         $('#full-name').val('');
         $('#phone').val('');
         $('#text').val('');
@@ -90,7 +89,6 @@ $(document).ready(function() {
             hotenNgNhan: $('#full-name').val(),
             sdtNgNhan: $('#phone').val(),
             thanhpho: $('#city').val(),
-            huyen: $('#district').val(),
             xa: $('#ward').val(),
             diachi_chitiet: $('#text').val(),
             emailNgNhan: ''
@@ -154,7 +152,7 @@ $(document).ready(function() {
                                 <span>| ${item.sdtngnhan}</span>
                                 <div class="sua">Sửa</div>
                                 <div class="sua delete-address" data-id="${item.iddiachi}">Xóa</div>
-                                <label for="address_${item.iddiachi}">${item.diachi_chitiet}, ${item.xa}, ${item.huyen}, ${item.thanhpho}</label>
+                                <label for="address_${item.iddiachi}">${item.diachi_chitiet}, ${item.xa}, ${item.thanhpho}</label>
                                 ${defaultLabel}
                             </div>
                         `;
@@ -194,7 +192,7 @@ $(document).ready(function() {
     function updateAddressInfo(address) {
         $('#receiver-name').text(address.hotenngnhan);
         $('#receiver-phone').text(address.sdtngnhan);
-        $('#receiver-address').text(`${address.diachi_chitiet}, ${address.xa}, ${address.huyen}, ${address.thanhpho}`);
+        $('#receiver-address').text(`${address.diachi_chitiet}, ${address.xa}, ${address.thanhpho}`);
         $('#default3').css('display', address.trangthai == 1 ? 'block' : 'none');
     }
 
@@ -234,10 +232,9 @@ $(document).ready(function() {
                         $('#full-name1').val(address.hotenngnhan);
                         $('#phone1').val(address.sdtngnhan);
                         $('#city1').val(address.thanhpho);
-                        $('#district1').val(address.huyen);
                         $('#ward1').val(address.xa);
                         $('#text1').val(address.diachi_chitiet);
-                        loadCities(address.thanhpho, address.huyen, address.xa, '1');
+                        loadCities(address.thanhpho, address.xa, '1');
                     }
                 }
             },
@@ -315,8 +312,8 @@ $(document).ready(function() {
     }
 
     // Hàm tải danh sách thành phố, quận/huyện, phường/xã
-    function loadCities(selectedCity, selectedDistrict, selectedWard, suffix = '') {
-        return window.UniBookAddress.load(suffix, selectedCity, selectedDistrict, selectedWard);
+    function loadCities(selectedCity, selectedWard, suffix = '') {
+        return window.UniBookAddress.load(suffix, selectedCity, selectedWard);
     }
 
     // Hàm tải danh sách sản phẩm

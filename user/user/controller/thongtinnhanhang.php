@@ -51,7 +51,6 @@ class ThongTinNhanHangController {
                     'iddiachi' => $item['iddiachi'],
                     'idkhachhang' => $item['idkhachhang'],
                     'thanhpho' => $item['thanhpho'],
-                    'huyen' => $item['huyen'],
                     'xa' => $item['xa'],
                     'diachi_chitiet' => $item['diachi_chitiet'],
                     'hotenngnhan' => $item['hotenNgNhan'],
@@ -77,11 +76,11 @@ class ThongTinNhanHangController {
 
         if ($thongTinList) {
             foreach ($thongTinList as $item) {
-                updateThongTinNhanHangByIdDiaChi($item['iddiachi'], $item['thanhpho'], $item['huyen'], $item['xa'], $item['diachi_chitiet'], $item['hotenNgNhan'], $item['sdtNgNhan'], $item['emailNgNhan'], 0);
+                updateThongTinNhanHangByIdDiaChi($item['iddiachi'], $item['thanhpho'], $item['xa'], $item['diachi_chitiet'], $item['hotenNgNhan'], $item['sdtNgNhan'], $item['emailNgNhan'], 0);
             }
             $currentAddress = getDataThongTinNhanHangByID($idDiaChi);
             if ($currentAddress) {
-                $result = updateThongTinNhanHangByIdDiaChi($idDiaChi, $currentAddress['thanhpho'], $currentAddress['huyen'], $currentAddress['xa'], $currentAddress['diachi_chitiet'], $currentAddress['hotenNgNhan'], $currentAddress['sdtNgNhan'], $currentAddress['emailNgNhan'], 1);
+                $result = updateThongTinNhanHangByIdDiaChi($idDiaChi, $currentAddress['thanhpho'], $currentAddress['xa'], $currentAddress['diachi_chitiet'], $currentAddress['hotenNgNhan'], $currentAddress['sdtNgNhan'], $currentAddress['emailNgNhan'], 1);
                 if ($result) {
                     return json_encode(['status' => 'success', 'message' => 'Cập nhật mặc định thành công']);
                 }
@@ -92,13 +91,12 @@ class ThongTinNhanHangController {
 
     private function updateAddress() {
         $data = $_POST;
-        if (!isset($data['iddiachi']) || !isset($data['hotenNgNhan']) || !isset($data['sdtNgNhan']) || !isset($data['thanhpho']) || !isset($data['huyen']) || !isset($data['xa']) || !isset($data['diachi_chitiet'])) {
+        if (!isset($data['iddiachi']) || !isset($data['hotenNgNhan']) || !isset($data['sdtNgNhan']) || !isset($data['thanhpho']) || !isset($data['xa']) || !isset($data['diachi_chitiet'])) {
             return json_encode(['status' => 'error', 'message' => 'Thiếu thông tin bắt buộc']);
         }
 
         $iddiachi = $data['iddiachi'];
         $thanhpho = $data['thanhpho'];
-        $huyen = $data['huyen'];
         $xa = $data['xa'];
         $diachi_chitiet = $data['diachi_chitiet'];
         $hotenNgNhan = $data['hotenNgNhan'];
@@ -112,7 +110,7 @@ class ThongTinNhanHangController {
         $currentAddress = getDataThongTinNhanHangByID($iddiachi);
         if (!validShippingRegion($data, $currentAddress ?: null)) return json_encode(['status' => 'error', 'message' => 'Vui lòng chọn tỉnh/thành và phường/xã đúng danh mục.']);
         if ($currentAddress) {
-            $result = updateThongTinNhanHangByIdDiaChi($iddiachi, $thanhpho, $huyen, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan, $currentAddress['trangthai']);
+            $result = updateThongTinNhanHangByIdDiaChi($iddiachi, $thanhpho, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan, $currentAddress['trangthai']);
             if ($result) {
                 return json_encode(['status' => 'success', 'message' => 'Cập nhật địa chỉ thành công']);
             }
@@ -134,13 +132,12 @@ class ThongTinNhanHangController {
 
     private function addAddress() {
         $data = $_POST;
-        if (!isset($data['idkhachhang']) || !isset($data['hotenNgNhan']) || !isset($data['sdtNgNhan']) || !isset($data['thanhpho']) || !isset($data['huyen']) || !isset($data['xa']) || !isset($data['diachi_chitiet'])) {
+        if (!isset($data['idkhachhang']) || !isset($data['hotenNgNhan']) || !isset($data['sdtNgNhan']) || !isset($data['thanhpho']) || !isset($data['xa']) || !isset($data['diachi_chitiet'])) {
             return json_encode(['status' => 'error', 'message' => 'Thiếu thông tin bắt buộc']);
         }
     
         $idkhachhang = $data['idkhachhang'];
         $thanhpho = $data['thanhpho'];
-        $huyen = $data['huyen'];
         $xa = $data['xa'];
         $diachi_chitiet = $data['diachi_chitiet'];
         $hotenNgNhan = $data['hotenNgNhan'];
@@ -153,7 +150,7 @@ class ThongTinNhanHangController {
         }
     
         if (!validShippingRegion($data)) return json_encode(['status' => 'error', 'message' => 'Vui lòng chọn tỉnh/thành và phường/xã đúng danh mục.']);
-        $result = addThongTinNhanHang($idkhachhang, $thanhpho, $huyen, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan);
+        $result = addThongTinNhanHang($idkhachhang, $thanhpho, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan);
         if ($result) {
             return json_encode(['status' => 'success', 'message' => 'Thêm địa chỉ thành công']);
         }

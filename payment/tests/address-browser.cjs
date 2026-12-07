@@ -40,7 +40,9 @@ let socket;
   const results = await evaluate(`(async () => {
     const check = (condition, message) => { if(!condition) throw Error(message); };
     document.getElementById('add-address').style.display='block';
-    await UniBookAddress.load('', 'Thành phố Hà Nội', '', 'Phường Ba Đình');
+    check(!document.getElementById('district') && !document.getElementById('district1'), 'District fields still present');
+    check(UniBookAddress.format({diachi_chitiet:'12 Test',xa:'Phường Ba Đình',thanhpho:'Thành phố Hà Nội'})==='12 Test, Phường Ba Đình, Thành phố Hà Nội', 'Address format requires district');
+    await UniBookAddress.load('', 'Thành phố Hà Nội', 'Phường Ba Đình');
     const city=document.getElementById('city'), ward=document.getElementById('ward');
     check(city.options.length===35, 'Missing provinces');
     check(city.value==='Thành phố Hà Nội', 'Province UTF-8 damaged');
@@ -49,9 +51,9 @@ let socket;
     check(ward.value==='' && ward.options.length>1, 'Ward not reset on province change');
     city.value=''; city.dispatchEvent(new Event('change'));
     check(ward.disabled && ward.options.length===1, 'Empty province must clear wards');
-    await UniBookAddress.load('1','Hồ Chí Minh','Quận 1','Phường Bến Nghé');
+    await UniBookAddress.load('1','Hồ Chí Minh','Phường Bến Nghé');
     check(document.getElementById('city1').value==='Hồ Chí Minh' && document.getElementById('ward1').value==='Phường Bến Nghé','Legacy address lost');
-    await UniBookAddress.load('', 'Thành phố Hà Nội', '', 'Phường Ba Đình');
+    await UniBookAddress.load('', 'Thành phố Hà Nội', 'Phường Ba Đình');
     return {provinces:city.options.length-1,province:city.value,ward:ward.value,legacyPreserved:true};
   })()`);
   for (const width of [375, 390, 1440]) {

@@ -248,10 +248,10 @@ try {
     check($data[0]['name']==='Thành phố Hà Nội','Province names decode as UTF-8');
     check($data[0]['wards'][0]['name']==='Phường Ba Đình','Ward names decode as UTF-8');
     check($wards===3321,'3321 wards');
-    $valid=['thanhpho'=>$data[0]['name'],'huyen'=>'','xa'=>$data[0]['wards'][0]['name']];
+    $valid=['thanhpho'=>$data[0]['name'],'xa'=>$data[0]['wards'][0]['name']];
     check(validShippingRegion($valid),'Valid address accepted');
     $valid['xa']='Invalid Ward';check(!validShippingRegion($valid),'Invented ward rejected');
-    $legacy=['thanhpho'=>'Hồ Chí Minh','huyen'=>'Quận 1','xa'=>'Phường Bến Nghé'];
+    $legacy=['thanhpho'=>'Hồ Chí Minh','xa'=>'Phường Bến Nghé'];
     check(validShippingRegion($legacy,$legacy),'Stored historical address preserved');
     echo "PASS: $checks checks; isolated MariaDB database, no live customer data modified.\n";
 } finally {

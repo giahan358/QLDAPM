@@ -112,69 +112,26 @@ async function exportRefundListExcel(){
     try{
         const res=await (await fetch('../controller/after-sales.php?action=refund-export',{cache:'no-store'})).json();
         if(res.status!=='success')throw Error(res.message || 'Không tải được danh sách hoàn tiền.');
-        const list=res.data || [];
-        if(!list.length){alert('Hiện không có đơn nào đang chờ hoàn tiền (QUEUED).');return;}
-
-        const detailRows=[
-            ['DANH SÁCH ĐƠN HÀNG CHỜ HOÀN TIỀN VNPAY (DÀNH CHO KẾ TOÁN)'],
-            ['Ngày xuất: '+new Date().toLocaleString('vi-VN')],
-            [],
-            ['STT','Mã Đơn','Ngày Đặt','Khách Hàng','SĐT Khách','Số Tiền Hoàn (VNĐ)','Mã NV Chịu Trách Nhiệm','Tên NV Phụ Trách','SĐT NV','Trạng Thái']
-        ];
-        const byStaff=new Map();
-        let grandTotal=0;
-
-        list.forEach((item,idx)=>{
-            const amt=Number(item.amount)||0;
-            grandTotal+=amt;
-            const staffKey=item.staff_id?String(item.staff_id):'UNASSIGNED';
-            const staffLabel=item.staff_id?('NV'+item.staff_id):'Chưa gán';
-            const staffName=item.staff_name || 'Chưa gán (Khách tự hủy ở trạng thái chờ)';
-            const staffPhone=item.staff_phone || '';
-
-            detailRows.push([
-                idx+1,
-                '#'+item.order_id,
-                item.ngayxuat || '',
-                item.customer_name || ('KH #'+item.customer_id),
-                item.customer_phone || '',
-                amt,
-                staffLabel,
-                staffName,
-                staffPhone,
-                'Chờ hoàn tiền'
-            ]);
-
-            if(!byStaff.has(staffKey)){
-                byStaff.set(staffKey,{code:staffLabel,name:staffName,phone:staffPhone,count:0,total:0});
-            }
-            const s=byStaff.get(staffKey);
-            s.count+=1;
-            s.total+=amt;
-        });
-        detailRows.push(['TỔNG CỘNG','','','','',grandTotal,'','','',`${list.length} đơn`]);
-
-        const summaryRows=[
-            ['TỔNG HỢP TIỀN HOÀN THEO NHÂN VIÊN PHỤ TRÁCH'],
-            ['Ngày xuất: '+new Date().toLocaleString('vi-VN')],
-            [],
-            ['STT','Mã NV','Tên Nhân Viên','SĐT Liên Hệ','Số Đơn Cần Hoàn','Tổng Tiền Cần Chuyển (VNĐ)']
-        ];
-        let sIdx=1;
-        byStaff.forEach(s=>{
-            summaryRows.push([sIdx++,s.code,s.name,s.phone,s.count,s.total]);
-        });
-        summaryRows.push(['TỔNG CỘNG','','','',list.length,grandTotal]);
+        const report=RefundExport.buildRows(res.data || []);
+        if(!report.count){alert('Không có đơn chờ hoàn hoặc đơn đã hoàn trong 7 ngày gần nhất để xuất.');return;}
+        const {pendingRows,completedRows}=report;
 
         const wb=XLSX.utils.book_new();
-        const wsDetail=XLSX.utils.aoa_to_sheet(detailRows);
-        wsDetail['!cols']=[{wch:6},{wch:10},{wch:13},{wch:22},{wch:14},{wch:20},{wch:18},{wch:28},{wch:14},{wch:16}];
-        const wsSummary=XLSX.utils.aoa_to_sheet(summaryRows);
-        wsSummary['!cols']=[{wch:6},{wch:12},{wch:30},{wch:16},{wch:18},{wch:26}];
-        XLSX.utils.book_append_sheet(wb,wsDetail,'ChiTietHoanTien');
-        XLSX.utils.book_append_sheet(wb,wsSummary,'TongHopTheoNhanVien');
+        const wsDetail=XLSX.utils.aoa_to_sheet(pendingRows);
+        wsDetail['!cols']=[{wch:6},{wch:10},{wch:13},{wch:22},{wch:14},{wch:22},{wch:12},{wch:28},{wch:14},{wch:18},{wch:20},{wch:45}];
+        const wsSummary=XLSX.utils.aoa_to_sheet(completedRows);
+        wsSummary['!cols']=[{wch:6},{wch:10},{wch:13},{wch:22},{wch:14},{wch:22},{wch:18},{wch:28},{wch:18},{wch:20},{wch:14},{wch:28},{wch:16},{wch:20},{wch:18},{wch:45}];
+        for(const [sheet,columns] of [[wsDetail,[5]],[wsSummary,[5]]]){
+            const range=XLSX.utils.decode_range(sheet['!ref']);
+            for(let row=4;row<=range.e.r;row++)for(const column of columns){
+                const cell=sheet[XLSX.utils.encode_cell({r:row,c:column})];
+                if(cell && cell.t==='n')cell.z='#,##0';
+            }
+        }
+        XLSX.utils.book_append_sheet(wb,wsDetail,'ChoHoanTien');
+        XLSX.utils.book_append_sheet(wb,wsSummary,'DaHoanTien');
 
-        const today=new Date().toISOString().slice(0,10).replace(/-/g,'');
+        const today=report.fileDate;
         XLSX.writeFile(wb,`Danh_Sach_Hoan_Tien_${today}.xlsx`);
     }catch(err){
         alert(err.message || 'Lỗi khi xuất danh sách hoàn tiền!');

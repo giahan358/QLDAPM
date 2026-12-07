@@ -18,11 +18,10 @@
         select.value = selected || '';
     }
     window.UniBookAddress = {
-        format: address => [address.diachi_chitiet, address.xa, address.huyen, address.thanhpho].filter(Boolean).join(', '),
-        async load(suffix, cityName = '', districtName = '', wardName = '') {
+        format: address => [address.diachi_chitiet, address.xa, address.thanhpho].filter(Boolean).join(', '),
+        async load(suffix, cityName = '', wardName = '') {
             const city = document.getElementById('city' + suffix);
             const ward = document.getElementById('ward' + suffix);
-            const district = document.getElementById('district' + suffix);
             const form = city.closest('form');
             const save = form.querySelector('[type="submit"]');
             let message = form.querySelector('.address-help');
@@ -35,10 +34,6 @@
             const generation = (generations.get(suffix) || 0) + 1;
             generations.set(suffix, generation);
             save.disabled = city.disabled = ward.disabled = true;
-            district.required = false;
-            district.hidden = true;
-            district.style.display = 'none';
-            district.replaceChildren(new Option(districtName, districtName));
             message.textContent = 'Đang tải địa chỉ…';
             try {
                 const provinces = await data();
@@ -49,10 +44,11 @@
                     fill(ward, province ? province.wards : [], 'Chọn phường/xã/đặc khu', selected);
                     ward.disabled = !city.value;
                 }
-                city.onchange = () => { district.replaceChildren(new Option('', '')); wards(); };
+                city.onchange = () => wards();
                 wards(wardName);
                 city.disabled = save.disabled = false;
-                message.textContent = districtName
+                const legacy = cityName && wardName && !provinces.some(p => p.name === cityName && p.wards.some(w => w.name === wardName));
+                message.textContent = legacy
                     ? 'Địa chỉ cũ được giữ nguyên. Khi đổi tỉnh/thành, hãy chọn phường/xã hiện hành.'
                     : 'Chọn tỉnh/thành và phường/xã theo danh mục sau sáp nhập 2025.';
             } catch (error) {

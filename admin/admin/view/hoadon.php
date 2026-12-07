@@ -35,7 +35,7 @@ include_once '../../model/thongtinnhanhang.php';
                     <!-- JS sẽ tự động thêm các <option> tại đây -->
                     </datalist>
                     <button id="filterButton" onclick="applyFiltersHD()">Lọc</button>
-                    <button type="button" id="btnExportRefunds" onclick="exportRefundListExcel()" style="background:#218838;color:#fff;border:none;padding:9px 14px;border-radius:4px;cursor:pointer;font-weight:600;width:auto;">Xuất DS hoàn tiền (Excel)</button>
+                    <button type="button" id="btnExportRefunds" onclick="exportRefundListExcel()" style="background:#218838;color:#fff;border:none;padding:9px 14px;border-radius:4px;cursor:pointer;font-weight:600;width:auto;">Xuất danh sách hoàn tiền (Excel)</button>
                 </div>
                 <table>
                     <thead>
@@ -69,7 +69,8 @@ include_once '../../model/thongtinnhanhang.php';
         document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
     }
     </script>
-    <script src="../view/layout/js/hoadon.js?v=manual-refund-2"></script>
+    <script src="../view/layout/js/refund-export.js?v=weekly-refunds-3"></script>
+    <script src="../view/layout/js/hoadon.js?v=weekly-refunds-5"></script>
 </body>
 
 </html>
