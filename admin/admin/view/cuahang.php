@@ -8,7 +8,7 @@
         <!-- Main Content -->
         <div class="right-content">
             <div class="tabs" name="activeTab">
-                <button class="tab-button active" data-tab="tab1">Thông tin Cửa hàng & Chuyển khoản</button>
+                <button class="tab-button active" data-tab="tab1">Thông tin Cửa hàng</button>
                 <button class="tab-button" data-tab="tab15">Banner</button>
             </div>
 
