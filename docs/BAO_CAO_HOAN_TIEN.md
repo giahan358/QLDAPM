@@ -52,9 +52,10 @@ flowchart TD
 4. **Bước 4 — Cuối ngày Admin xuất Excel gửi Kế toán:**
    - Cuối ngày, Admin vào trang *Quản lý đơn hàng* → bấm nút **Xuất DS hoàn tiền (Excel)**.
    - Hệ thống xuất file `Danh_Sach_Hoan_Tien_YYYYMMDD.xlsx` gồm **2 sheet**:
-     - **`ChiTietHoanTien`:** Liệt kê toàn bộ các đơn đang `QUEUED` (Mã đơn, Ngày đặt, Khách hàng, SĐT khách, Số tiền hoàn, Nhân viên chịu trách nhiệm, SĐT NV).
-     - **`TongHopTheoNhanVien`:** Tự động gom nhóm theo từng nhân viên xem mỗi nhân viên đang phụ trách bao nhiêu đơn và **tổng số tiền kế toán cần chuyển cho nhân viên đó**.
-   - Dựa vào bảng tổng hợp này, sáng hôm sau Kế toán chuyển đúng tổng tiền cho từng nhân viên để đi hoàn cho khách.
+     - **`ChoHoanTien`:** Gồm tất cả đơn `QUEUED`, kể cả đơn tồn từ trước, mỗi đơn một dòng, có thông tin khách, số tiền, mã/tên/SĐT người duyệt hủy, ngày giờ duyệt và ghi chú. Có tổng tiền và số đơn chờ hoàn riêng.
+     - **`DaHoanTien`:** Chỉ gồm đơn `SUCCEEDED`, mỗi đơn một dòng. Giữ riêng mã/tên/SĐT người duyệt hủy và người xác nhận hoàn, ngày giờ duyệt, ngày giờ hoàn và ghi chú hoàn. Có tổng tiền và số đơn đã hoàn riêng. Ngày giờ hiển thị `dd/mm/yyyy HH:mm`, giờ Việt Nam; ngày đặt được giữ riêng. Mỗi đơn chỉ nằm ở một sheet; đơn vừa hoàn chuyển sang sheet đã hoàn trong lần xuất mới. Dữ liệu cũ thiếu người duyệt được để chưa gán, không lấy người hoàn thay thế.
+   - Kế toán dùng sheet chờ hoàn để đối soát khoản còn phải hoàn và người phụ trách; sheet đã hoàn để đối chiếu khoản đã hoàn, không tính lại vào khoản chờ hoàn.
+   - Sheet **`DaHoanTien` mặc định chỉ lấy 7 ngày gần nhất**, tính theo `order_refunds.refunded_at`, từ thời điểm bấm xuất lùi đúng 7 ngày đến lúc xuất (giờ Việt Nam). Ví dụ xuất lúc 10:00 ngày 07/12 thì lấy từ 10:00 ngày 30/11 đến 10:00 ngày 07/12. Không có ô chọn ngày. Đơn thiếu ngày hoàn hoặc có ngày hoàn ngoài khoảng này không nằm trong sheet đã hoàn; dữ liệu vẫn giữ trong DB.
 5. **Bước 5 — Nhân viên hoàn tiền xong và Xác nhận hoàn tất:**
    - Sau khi chuyển tiền cho khách xong, nhân viên vào Admin → bấm nút **Xác nhận hoàn tiền** trên đơn tương ứng.
    - Popup hiển thị sẵn Mã đơn, Khách hàng, Số tiền hoàn; nhân viên nhập 1 dòng **ghi chú đối soát** (VD: *"Đã CK hoàn qua ZaloPay / VCB ngày..."*) rồi bấm **Xác nhận đã hoàn tiền**.
@@ -67,7 +68,7 @@ flowchart TD
    - **Kết quả cuối cùng:**
      - Phía **User** hiển thị màu xanh: **`Đã hoàn tiền ([Thời gian]) — [Ghi chú]`**.
      - Phía **Admin** hiển thị 1 dòng `Đã hoàn tiền` kèm tên nhân viên hoàn, thời gian và ghi chú.
-     - Đơn này tự động **không còn nằm trong file Excel `QUEUED`** của ngày hôm sau, tránh kế toán chi tiền trùng 2 lần.
+     - Đơn đã hoàn trong 7 ngày gần nhất **vẫn xuất được bằng nút Excel hiện tại**, kể cả khi không còn đơn nào chờ hoàn. Nó chỉ được cộng vào tổng đã hoàn, không còn nằm trong tổng chờ hoàn cần cấp tiền. Không bắt buộc tải Excel trước khi xác nhận hoàn tiền.
 
 ### Tình huống 3: Nhân viên từ chối yêu cầu hủy (đơn đang giao `trangthai = 1`)
 - Nhân viên bấm **Từ chối hủy** và nhập lý do → đơn giữ nguyên trạng thái đang giao, không hoàn kho và không tạo bản ghi hoàn tiền.
@@ -126,8 +127,8 @@ WHERE h.idhoadon = 73;
    - **Phía Khách hàng (`lichsu-muahang.php`)**: Hiển thị tên + SĐT/Zalo của nhân viên duyệt hủy (kèm mã đơn `#ID`) để khách chủ động liên hệ nhận hoàn tiền. *(Nếu có đơn cũ chưa gán nhân viên, hiển thị SĐT cửa hàng `thongtincuahang.sodienthoai` sau 3 ngày).*
 3. **Cuối ngày Admin xuất danh sách cho Kế toán:**
    - Bấm **Xuất DS hoàn tiền (Excel)** trên trang Quản lý đơn hàng → tải file `Danh_Sach_Hoan_Tien_YYYYMMDD.xlsx` gồm 2 sheet:
-     - `ChiTietHoanTien`: toàn bộ đơn `QUEUED`.
-     - `TongHopTheoNhanVien`: tổng số đơn và tổng tiền cần chuyển cho từng nhân viên.
+     - `ChoHoanTien`: các đơn `QUEUED`, mỗi đơn một dòng, tổng riêng.
+     - `DaHoanTien`: các đơn `SUCCEEDED`, mỗi đơn một dòng, đủ người/ngày duyệt và người/ngày hoàn, tổng riêng.
 4. **Hôm sau nhân viên hoàn tiền xong & xác nhận:**
    - Nhân viên bấm **Xác nhận hoàn tiền** trên đơn đó → nhập ghi chú chuyển khoản → lưu `status = 'SUCCEEDED'`, `staff_id`, `refund_note`, `refunded_at` và cập nhật `hoadon.trangthai_thanhtoan = 'REFUNDED'`.
    - Đơn đã xác nhận sẽ tự động loại khỏi danh sách xuất Excel ngày tiếp theo để tránh kế toán chi trùng.

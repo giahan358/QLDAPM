@@ -7,12 +7,7 @@ function getDataThongTinNhanHangByID($iddiachi) {
             $stmt = $conn->prepare($sql);
             $stmt->bindValue(':iddiachi', $iddiachi, PDO::PARAM_INT);
             $stmt->execute();
-            $success = $stmt->rowCount() > 0;
-            if ($success) {
-                return $stmt->fetch(PDO::FETCH_ASSOC);
-            } else {
-                return null;
-            }
+            return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         } catch (PDOException $e) {
             error_log("Không tìm thấy thông tin cụ thể của thông tin nhận hàng: " . $e->getMessage());
             return null;
@@ -39,16 +34,15 @@ function getDataByIdKhachHang($idkhachhang) {
     return [];
 }
 
-function addThongTinNhanHang($idkhachhang, $thanhpho, $huyen, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan) {
+function addThongTinNhanHang($idkhachhang, $thanhpho, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan) {
     $conn = connectdb();
     if ($conn) {
         try {
-            $sql = "INSERT INTO thongtinnhanhang (idkhachhang, thanhpho, huyen, xa, diachi_chitiet, hotenNgNhan, sdtNgNhan, emailNgNhan) 
-                    VALUES (:idkhachhang, :thanhpho, :huyen, :xa, :diachi_chitiet, :hotenNgNhan, :sdtNgNhan, :emailNgNhan)";
+            $sql = "INSERT INTO thongtinnhanhang (idkhachhang, thanhpho, xa, diachi_chitiet, hotenNgNhan, sdtNgNhan, emailNgNhan) 
+                    VALUES (:idkhachhang, :thanhpho, :xa, :diachi_chitiet, :hotenNgNhan, :sdtNgNhan, :emailNgNhan)";
             $stmt = $conn->prepare($sql);
             $stmt->bindValue(':idkhachhang', $idkhachhang, PDO::PARAM_INT);
             $stmt->bindValue(':thanhpho', $thanhpho, PDO::PARAM_STR);
-            $stmt->bindValue(':huyen', $huyen, PDO::PARAM_STR);
             $stmt->bindValue(':xa', $xa, PDO::PARAM_STR);
             $stmt->bindValue(':diachi_chitiet', $diachi_chitiet, PDO::PARAM_STR);
             $stmt->bindValue(':hotenNgNhan', $hotenNgNhan, PDO::PARAM_STR);
@@ -81,18 +75,17 @@ function deleteThongTinNhanHangByIdDiaChi($iddiachi) {
     }
     return false;
 }
-function updateThongTinNhanHangByIdDiaChi($iddiachi, $thanhpho, $huyen, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan, $trangthai) {
+function updateThongTinNhanHangByIdDiaChi($iddiachi, $thanhpho, $xa, $diachi_chitiet, $hotenNgNhan, $sdtNgNhan, $emailNgNhan, $trangthai) {
     $conn = connectdb();
     if ($conn) {
         try {
             $sql = "UPDATE thongtinnhanhang 
-                    SET thanhpho = :thanhpho, huyen = :huyen, xa = :xa, diachi_chitiet = :diachi_chitiet, 
+                    SET thanhpho = :thanhpho, xa = :xa, diachi_chitiet = :diachi_chitiet, 
                         hotenNgNhan = :hotenNgNhan, sdtNgNhan = :sdtNgNhan, emailNgNhan = :emailNgNhan, trangthai = :trangthai
                     WHERE iddiachi = :iddiachi";
             $stmt = $conn->prepare($sql);
             $stmt->bindValue(':iddiachi', $iddiachi, PDO::PARAM_INT);
             $stmt->bindValue(':thanhpho', $thanhpho, PDO::PARAM_STR);
-            $stmt->bindValue(':huyen', $huyen, PDO::PARAM_STR);
             $stmt->bindValue(':xa', $xa, PDO::PARAM_STR);
             $stmt->bindValue(':diachi_chitiet', $diachi_chitiet, PDO::PARAM_STR);
             $stmt->bindValue(':hotenNgNhan', $hotenNgNhan, PDO::PARAM_STR);

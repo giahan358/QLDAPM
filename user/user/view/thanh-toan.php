@@ -77,9 +77,6 @@ if (isset($_GET['buy_now'])) {
                                                     <option value="">Chọn thành phố</option>
                                                     <!-- Dữ liệu thành phố sẽ được tải động -->
                                                 </select>
-                                                <select id="district1" name="district" required>
-                                                    <option value="">Chọn quận/huyện</option>
-                                                </select>
                                                 <select id="ward1" name="ward" required>
                                                     <option value="">Chọn phường/xã</option>
                                                 </select>
@@ -109,9 +106,6 @@ if (isset($_GET['buy_now'])) {
                                                 <label for="edit-address">Địa chỉ</label>
                                                 <select id="city" name="city" required>
                                                     <option value="">Chọn thành phố</option>
-                                                </select>
-                                                <select id="district" name="district" required>
-                                                    <option value="">Chọn quận/huyện</option>
                                                 </select>
                                                 <select id="ward" name="ward" required>
                                                     <option value="">Chọn phường/xã</option>
@@ -187,7 +181,7 @@ if (isset($_GET['buy_now'])) {
     </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="../view/resources/js/shipping-address.js?v=20260913-utf8"></script>
+<script src="../view/resources/js/shipping-address.js?v=20261207-no-district"></script>
 <script>
 $(document).ready(function() {
     var idKhachHang = <?php echo isset($_SESSION['idkhachhang']) ? $_SESSION['idkhachhang'] : 'null'; ?>;
@@ -261,7 +255,6 @@ $(document).ready(function() {
             hotenNgNhan: $('#full-name1').val(),
             sdtNgNhan: $('#phone1').val(),
             thanhpho: $('#city1').val(),
-            huyen: $('#district1').val(),
             xa: $('#ward1').val(),
             diachi_chitiet: $('#text1').val(),
             emailNgNhan: ''
@@ -273,7 +266,7 @@ $(document).ready(function() {
     $('#address-new').click(function() {
         $('#edit-address').hide();
         $('#add-address').show();
-        loadCities('', '', ''); // Tải dropdown trống cho form thêm mới
+        loadCities('', ''); // Tải dropdown trống cho form thêm mới
         $('#full-name').val('');
         $('#phone').val('');
         $('#text').val('');
@@ -292,7 +285,6 @@ $(document).ready(function() {
             hotenNgNhan: $('#full-name').val(),
             sdtNgNhan: $('#phone').val(),
             thanhpho: $('#city').val(),
-            huyen: $('#district').val(),
             xa: $('#ward').val(),
             diachi_chitiet: $('#text').val(),
             emailNgNhan: ''
@@ -611,10 +603,9 @@ $(document).ready(function() {
                         $('#full-name1').val(address.hotenngnhan);
                         $('#phone1').val(address.sdtngnhan);
                         $('#city1').val(address.thanhpho);
-                        $('#district1').val(address.huyen);
                         $('#ward1').val(address.xa);
                         $('#text1').val(address.diachi_chitiet);
-                        loadCities(address.thanhpho, address.huyen, address.xa, '1');
+                        loadCities(address.thanhpho, address.xa, '1');
                     }
                 }
             },
@@ -692,8 +683,8 @@ $(document).ready(function() {
     }
 
     // Hàm tải danh sách thành phố, quận/huyện, phường/xã
-    function loadCities(selectedCity, selectedDistrict, selectedWard, suffix = '') {
-        return window.UniBookAddress.load(suffix, selectedCity, selectedDistrict, selectedWard);
+    function loadCities(selectedCity, selectedWard, suffix = '') {
+        return window.UniBookAddress.load(suffix, selectedCity, selectedWard);
     }
 
     // Tải danh sách sản phẩm

@@ -129,7 +129,7 @@
         </header>
         <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         <script src="../view/resources/js/suggestions.js"></script>
-        <script src="../view/resources/js/search.js"></script>
+        <script src="../view/resources/js/search.js?v=<?= filemtime(__DIR__ . '/resources/js/search.js') ?>"></script>
         <script src="../view/resources/js/buy-now.js?v=20260916"></script>
 
         <script>

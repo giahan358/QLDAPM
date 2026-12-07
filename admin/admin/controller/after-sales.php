@@ -24,14 +24,8 @@ try{
         echo json_encode(['status'=>'success','data'=>$q->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_UNICODE);exit;
     }
     if($action==='refund-export' && $_SERVER['REQUEST_METHOD']==='GET'){
-        $q=$db->query("SELECT r.id AS refund_id,r.order_id,r.amount,r.status AS refund_status,r.staff_id,r.refund_note,r.created_at AS refund_created_at,h.ngayxuat,k.ten AS customer_name,k.sodienthoai AS customer_phone,nv.ten AS staff_name,nv.sodienthoai AS staff_phone
-            FROM order_refunds r
-            JOIN hoadon h ON h.idhoadon=r.order_id
-            LEFT JOIN khachhang k ON k.idkhachhang=h.idkhachhang
-            LEFT JOIN nhanvien nv ON nv.idnhanvien=r.staff_id
-            WHERE r.status='QUEUED'
-            ORDER BY r.staff_id IS NULL, r.staff_id ASC, r.created_at ASC");
-        echo json_encode(['status'=>'success','data'=>$q->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_UNICODE);exit;
+        require_once __DIR__.'/../../model/refund-export.php';
+        echo json_encode(['status'=>'success','data'=>getRefundExportRows($db)],JSON_UNESCAPED_UNICODE);exit;
     }
     if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);throw new DomainException('Chỉ chấp nhận POST.');}
     $token=$_POST['csrf_token'] ?? '';
